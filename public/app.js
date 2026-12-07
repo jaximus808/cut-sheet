@@ -1,5 +1,6 @@
 // Cut Sheet page: open an mp4 by path, step frames with the arrow keys, pick with `m`, drop the last pick with
-// Backspace. The server owns the project (source + picks); this page mirrors it.
+// Backspace, drag a pick onto another to reorder, export the sheet to <CUT_SHEET_DATA>/sheet.png. The server owns
+// the project (source + picks); this page mirrors it, and a reload shows it again.
 //
 // Picks are applied here at once (so the keys feel instant) and sent to the server one request at a time, in key
 // order; when the last queued request answers, the server's project replaces the local copy.
@@ -19,6 +20,9 @@ const els = {
   count: $('pick-count'),
   picks: $('picks'),
   picksEmpty: $('picks-empty'),
+  exportButton: $('export'),
+  exportNote: $('export-note'),
+  exportPath: $('export-path'),
 };
 
 const state = {
@@ -250,12 +254,15 @@ function makeTile(frame) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'tile';
-  button.title = `Show frame ${frame}`;
+  button.title = `Show frame ${frame} · drag to reorder`;
+
+  li.draggable = true;
 
   const img = document.createElement('img');
   img.className = 'thumb';
   img.alt = '';
   img.decoding = 'async';
+  img.draggable = false; // drag the tile, not the picture's URL
   img.src = frameUrl(frame);
 
   const cap = document.createElement('span');
@@ -299,6 +306,122 @@ els.picks.addEventListener('click', (e) => {
   state.frame = Number(li.dataset.frame);
   renderFrame();
 });
+
+/* ---- drag a pick onto another position to reorder ---- */
+
+const PICK_TYPE = 'application/x-cut-sheet-pick'; // not text/plain, so a tile dropped on the path field types nothing
+const drag = { li: null, marked: null };
+
+const positionOf = (li) => Array.prototype.indexOf.call(els.picks.children, li);
+
+/** Where a drop now would put the dragged pick: the tile under the pointer, or the end past the last tile. */
+function dropTarget(e) {
+  const tiles = els.picks.children;
+  if (!drag.li || !tiles.length) return null;
+  const over = e.target.closest?.('[data-testid="pick"]');
+  const li = over && over.parentElement === els.picks ? over : tiles[tiles.length - 1];
+  return { li, to: positionOf(li) };
+}
+
+/** Mark the side of `target` the dragged pick will land on (before it when moving back, after it when forward). */
+function markDrop(target) {
+  const from = drag.li ? positionOf(drag.li) : -1;
+  const li = target && target.to !== from ? target.li : null;
+  if (drag.marked && drag.marked !== li) drag.marked.classList.remove('drop-before', 'drop-after');
+  drag.marked = li;
+  if (li) {
+    li.classList.toggle('drop-before', target.to < from);
+    li.classList.toggle('drop-after', target.to > from);
+  }
+}
+
+function endDrag() {
+  markDrop(null);
+  drag.li?.classList.remove('is-dragging');
+  drag.li = null;
+}
+
+/** Move the pick at `from` to position `to` (its position once moved), here at once and then on the server. */
+function movePick(from, to) {
+  const n = state.picks.length;
+  if (from === to || from < 0 || to < 0 || from >= n || to >= n) return;
+  mutate(
+    () => state.picks.splice(to, 0, state.picks.splice(from, 1)[0]),
+    () => api('POST', '/api/picks/move', { from, to }),
+  );
+}
+
+els.picks.addEventListener('dragstart', (e) => {
+  const li = e.target.closest?.('[data-testid="pick"]');
+  if (!li) return;
+  drag.li = li;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData(PICK_TYPE, li.dataset.position);
+  li.classList.add('is-dragging');
+});
+
+els.picks.addEventListener('dragover', (e) => {
+  const target = dropTarget(e);
+  if (!target) return;
+  e.preventDefault(); // this is a drop zone for picks
+  e.dataTransfer.dropEffect = 'move';
+  markDrop(target);
+});
+
+els.picks.addEventListener('dragleave', (e) => {
+  if (!els.picks.contains(e.relatedTarget)) markDrop(null);
+});
+
+els.picks.addEventListener('drop', (e) => {
+  const target = dropTarget(e);
+  const from = drag.li ? positionOf(drag.li) : -1;
+  endDrag();
+  if (!target) return;
+  e.preventDefault();
+  movePick(from, target.to);
+});
+
+els.picks.addEventListener('dragend', endDrag);
+
+/* ---- export: a 4-column sheet to <CUT_SHEET_DATA>/sheet.png ---- */
+
+let dataDir = null;
+
+/** `dir` + `name` with the server's separator (a Windows path has backslashes and no forward slashes). */
+function joinPath(dir, name) {
+  const sep = dir.includes('\\') && !dir.includes('/') ? '\\' : '/';
+  return dir.endsWith(sep) ? dir + name : dir + sep + name;
+}
+
+async function sheetPath() {
+  if (dataDir === null) dataDir = (await api('GET', '/api/config')).dataDir;
+  return joinPath(dataDir, 'sheet.png');
+}
+
+function exportSheet() {
+  if (els.exportButton.disabled) return;
+  els.exportButton.disabled = true;
+  els.exportButton.setAttribute('aria-busy', 'true');
+  els.exportNote.hidden = true; // the last export's path is not this one's answer
+  showMessage('Exporting…');
+  // Queued behind the pick changes already sent, so the sheet has every pick the page shows.
+  return enqueue(async () => {
+    try {
+      const { path } = await api('POST', '/api/sheet/export', { columns: SHEET_COLUMNS, path: await sheetPath() });
+      showMessage('');
+      els.exportPath.textContent = path;
+      els.exportNote.title = path;
+      els.exportNote.hidden = false;
+    } catch (e) {
+      showMessage(`Export failed: ${e.message}`, true);
+    } finally {
+      els.exportButton.disabled = false;
+      els.exportButton.removeAttribute('aria-busy');
+    }
+  });
+}
+
+els.exportButton.addEventListener('click', exportSheet);
 
 /* ---- keys (anywhere but a text field) ---- */
 

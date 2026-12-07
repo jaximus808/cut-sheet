@@ -193,7 +193,14 @@ function serveStatic(req, res, url) {
 /* ---- server ---- */
 
 const table = [
-  ...normalizeRoutes([{ method: 'GET', path: '/api/health', handler: () => ({ ok: true }) }], 'server.js'),
+  ...normalizeRoutes(
+    [
+      { method: 'GET', path: '/api/health', handler: () => ({ ok: true }) },
+      // The page cannot know CUT_SHEET_DATA; it builds the export path (<dataDir>/sheet.png) from this.
+      { method: 'GET', path: '/api/config', handler: () => ({ dataDir: DATA }) },
+    ],
+    'server.js',
+  ),
   ...(await loadRoutes()),
 ];
 

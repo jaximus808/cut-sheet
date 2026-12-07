@@ -28,9 +28,11 @@ body {
 
 .app {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr); /* header, export note (empty until an export), panes */
   height: 100vh;
 }
+
+.app > .panes { grid-row: 3; }
 
 /* ---- header row ---- */
 
@@ -105,6 +107,33 @@ body {
 }
 
 .export:hover { background: #e6e8e0; }
+
+.export:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.export:disabled:hover { background: var(--button-bg); }
+
+/* one line under the header once a sheet is written: the path it went to */
+.export-note {
+  grid-row: 2;
+  margin: 0;
+  padding: 8px 24px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.export-note[hidden] { display: none; }
+
+.export-note [data-testid="export-path"] {
+  color: var(--fg);
+  user-select: all;
+}
 
 button:focus-visible {
   outline: 2px solid var(--fg);
@@ -257,6 +286,29 @@ kbd {
 .tile:hover { border-color: var(--hover-line); }
 
 .pick.is-current .tile { border-color: var(--button-bg); }
+
+/* drag to reorder: the dragged tile fades; a bar marks the side of the target it will land on */
+.pick { position: relative; }
+
+.pick[draggable="true"] .tile { cursor: grab; }
+
+.pick.is-dragging { opacity: 0.4; }
+
+.pick.drop-before::before,
+.pick.drop-after::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--fg);
+  content: "";
+  pointer-events: none;
+}
+
+.pick.drop-before::before { left: -7px; }
+
+.pick.drop-after::after { right: -7px; }
 
 .thumb {
   display: block;

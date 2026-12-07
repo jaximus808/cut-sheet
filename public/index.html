@@ -16,8 +16,9 @@
                placeholder="Open local mp4 path" aria-label="Local mp4 path, Enter opens it" aria-describedby="message">
         <p class="message" id="message" role="status" aria-live="polite"></p>
       </form>
-      <button type="button" class="export" data-testid="export">Export PNG <span aria-hidden="true">↗</span></button>
+      <button type="button" class="export" data-testid="export" id="export">Export PNG <span aria-hidden="true">↗</span></button>
     </header>
+    <p class="export-note" id="export-note" role="status" aria-live="polite" hidden>Wrote <span data-testid="export-path" id="export-path"></span></p>
 
     <main class="panes">
       <section class="pane source-pane" aria-labelledby="source-title">
