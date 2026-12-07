@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "tandem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "tdmcli"
+      ],
+      "env": {
+        "TANDEM_CANVAS_CODE": "HQLT4YWX"
+      }
+    }
+  }
+}
