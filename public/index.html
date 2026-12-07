@@ -4,9 +4,48 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cut Sheet</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <h1>Cut Sheet</h1>
-  <p>The editor page is not built yet.</p>
+  <div class="app">
+    <header class="topbar">
+      <h1 class="wordmark">Cut Sheet</h1>
+      <form class="path-field" id="open-form" autocomplete="off">
+        <input data-testid="open-path" id="open-path" type="text" name="path" spellcheck="false"
+               placeholder="Open local mp4 path" aria-label="Local mp4 path, Enter opens it" aria-describedby="message">
+        <p class="message" id="message" role="status" aria-live="polite"></p>
+      </form>
+      <button type="button" class="export" data-testid="export">Export PNG <span aria-hidden="true">↗</span></button>
+    </header>
+
+    <main class="panes">
+      <section class="pane source-pane" aria-labelledby="source-title">
+        <header class="pane-head">
+          <h2 id="source-title">Source frame</h2>
+          <span class="meta" id="video-meta"></span>
+        </header>
+        <div class="stage" id="stage">
+          <img class="viewer" data-testid="viewer" id="viewer" alt="" hidden>
+          <p class="stage-empty">Type the absolute path of an mp4 above and press Enter.</p>
+        </div>
+        <footer class="transport">
+          <span class="timecode" id="timecode">--:--:--:--</span>
+          <span class="frame-label">Frame <span data-testid="frame-index" id="frame-index">–</span></span>
+          <span class="hints"><kbd>←</kbd> <kbd>→</kbd> step   <kbd>m</kbd> pick</span>
+        </footer>
+      </section>
+
+      <section class="pane picks-pane" aria-labelledby="picks-title">
+        <header class="pane-head">
+          <h2 id="picks-title">Selected frames</h2>
+          <span class="meta" id="pick-count">0 / 4 columns</span>
+        </header>
+        <p class="picks-empty" id="picks-empty">No frames picked yet. Press <kbd>m</kbd> to pick the current frame.</p>
+        <ol class="picks" id="picks" aria-label="Picks, in sheet order"></ol>
+        <footer class="picks-foot">Drag to reorder · Backspace removes last</footer>
+      </section>
+    </main>
+  </div>
 </body>
 </html>
