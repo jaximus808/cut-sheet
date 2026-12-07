@@ -1,0 +1,10 @@
+{
+  "name": "cut-sheet",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open an mp4, pick exact frames, export a PNG contact sheet with timecodes.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
