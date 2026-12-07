@@ -57,7 +57,16 @@ aspect ratio.
 A fleet of Claude Code workers built Cut Sheet from tickets on a Tandem board
 ([jaximus808/tandem](https://github.com/jaximus808/tandem)). Each ticket's commit was checked against the owner's
 rules, and then had to pass an acceptance check before it landed. The checks lived outside this repo, so no ticket
-could change how it was graded. There is one commit per ticket on this branch.
+could change how it was graded. There is one commit per ticket on `main`, each titled with its ticket.
+
+The checks are in [acceptance/](acceptance/), copied in after the build. From the repo root:
+
+```sh
+node acceptance/check.mjs all
+```
+
+The browser checks (`keys`, `roundtrip`) need playwright-core and a Chromium build: set `CUT_SHEET_PLAYWRIGHT` to
+playwright-core's `index.mjs` and `CUT_SHEET_CHROME` to the browser executable.
 
 ## License
 
